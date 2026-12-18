@@ -1,0 +1,1488 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Tamagotchi Virtual - Móvil</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #2c3e50;
+            font-family: 'Press Start 2P', cursive;
+            user-select: none;
+            overflow: hidden; 
+            touch-action: none; 
+            -webkit-touch-callout: none;
+        }
+
+        .device-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            transform-origin: center center;
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Carcasa de Huevo Realista 3D */
+        .tamagotchi-shell {
+            background: radial-gradient(circle at 30% 20%, #ffffff 0%, #fcfbf9 30%, #e8e2d6 70%, #d4c8b5 100%);
+            width: 380px;
+            height: 520px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: 
+                inset 15px 20px 30px rgba(255, 255, 255, 0.9),
+                inset -30px -40px 60px rgba(140, 120, 100, 0.6),
+                inset -5px -5px 15px rgba(0, 0, 0, 0.15),
+                0 25px 35px rgba(0, 0, 0, 0.7),
+                0 40px 60px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 85px;
+            position: relative;
+            z-index: 2;
+            box-sizing: border-box;
+            border: none;
+        }
+
+        /* Nido Esponjoso del Contenedor */
+        .nest {
+            position: absolute;
+            bottom: -20px;
+            width: 120%;
+            height: 140px;
+            background-color: #8b5a2b;
+            border-radius: 40% 40% 50% 50% / 60% 60% 40% 40%;
+            z-index: 1;
+            box-shadow: 
+                inset 0 15px 15px rgba(0,0,0,0.4),
+                0 10px 20px rgba(0,0,0,0.6);
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,0,0,0.15) 10px, rgba(0,0,0,0.15) 20px),
+                repeating-linear-gradient(-45deg, #cdaa7d, #cdaa7d 15px, #8b5a2b 15px, #8b5a2b 30px);
+        }
+
+        .nest::before, .nest::after {
+            content: '';
+            position: absolute;
+            background-color: #cdaa7d;
+            width: 30px;
+            height: 60px;
+            border-radius: 50%;
+            z-index: -1;
+        }
+        .nest::before { left: 10px; top: 20px; transform: rotate(-45deg); box-shadow: 20px 40px 0 #8b5a2b, 40px 10px 0 #a0522d; }
+        .nest::after { right: 10px; top: 20px; transform: rotate(45deg); box-shadow: -20px 40px 0 #8b5a2b, -40px 10px 0 #a0522d; }
+
+        /* Pantalla Retro */
+        .screen-container {
+            background-color: #7b8b6f;
+            width: 220px;
+            height: 180px;
+            border-radius: 15px;
+            border: 4px solid #aeb6bf;
+            box-shadow: 
+                inset 3px 3px 10px rgba(0,0,0,0.3),
+                0 0 0 15px #d5d8dc,
+                0 0 10px 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            box-sizing: border-box;
+            color: #1a1a1a;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Vistas de la pantalla */
+        #vista-mascota, #vista-nevera, #vista-tienda, #vista-selector, #vista-tetris, #vista-runner, #vista-pong, #vista-vasos, #vista-bugs, #vista-gameover {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #vista-nevera, #vista-tienda, #vista-selector, #vista-tetris, #vista-runner, #vista-pong, #vista-vasos, #vista-bugs, #vista-gameover {
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Efecto de Luces Apagadas para Dormir */
+        #night-overlay {
+            position: absolute;
+            top: -12px; left: -12px;
+            width: calc(100% + 24px); height: calc(100% + 24px);
+            background-color: rgba(0, 40, 60, 0.75);
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        #night-overlay.active {
+            opacity: 1;
+        }
+
+        /* HUD Principal y Textos */
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 11;
+        }
+        .stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-grow: 1;
+        }
+        .stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 8px;
+            width: 100%;
+        }
+        .bar-container {
+            width: 80px;
+            background-color: rgba(0, 0, 0, 0.15);
+            height: 8px;
+            border: 2px solid #1a1a1a;
+            padding: 1px;
+            box-sizing: border-box;
+        }
+        .bar {
+            height: 100%;
+            background-color: #1a1a1a;
+            width: 100%;
+            transition: width 0.3s ease;
+        }
+        .coin-display {
+            font-size: 10px;
+            text-align: right;
+            color: #1a1a1a;
+            padding-left: 10px;
+        }
+        
+        #pet-status-msg {
+            font-size: 7px;
+            text-align: center;
+            margin-bottom: 5px;
+            height: 10px;
+            color: #1a1a1a;
+            z-index: 11;
+        }
+
+        /* Mascota e Imágenes */
+        .pet-container {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 5px;
+            position: relative;
+        }
+
+        #pet-wrapper {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+        }
+        
+        #mascota-img {
+            width: 70px;
+            height: auto;
+            position: relative;
+            z-index: 2;
+            transition: transform 0.3s ease;
+            image-rendering: pixelated;
+        }
+
+        /* Sombrero */
+        #sombrero-img {
+            position: absolute;
+            width: 45px; 
+            height: auto;
+            top: -15px; 
+            left: 12px; 
+            z-index: 3;
+            display: none;
+            filter: drop-shadow(2px 2px 0px rgba(0,0,0,0.5));
+            transition: transform 0.3s ease;
+        }
+
+        /* MODIFICADOR Y NIDO PARA DORMIR */
+        #cama-nido {
+            position: absolute;
+            font-size: 60px;
+            bottom: -28px;
+            left: 5px;
+            z-index: 1;
+            display: none;
+        }
+        
+        #pet-wrapper.durmiendo {
+            transform: translateY(12px) rotate(-15deg);
+            transition: transform 0.4s ease;
+        }
+        
+        #pet-wrapper.durmiendo #cama-nido {
+            display: block; 
+        }
+        
+        #pet-wrapper.durmiendo #mascota-img {
+            transform: scaleY(0.85);
+        }
+        
+        #pet-wrapper.durmiendo #sombrero-img {
+            transform: translateY(5px) rotate(10deg);
+        }
+
+        /* VISTAS NEVERA Y TIENDA */
+        .shop-bg {
+            background-color: #e0f7fa; 
+            border: 4px solid #ffffff;
+            border-radius: 8px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 4px 4px 0 rgba(0,0,0,0.05);
+        }
+        .shop-header {
+            background-color: #b2ebf2;
+            text-align: center;
+            padding: 4px;
+            font-size: 8px;
+            border-bottom: 4px solid #ffffff;
+            color: #006064;
+        }
+        .shop-shelves {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-evenly;
+            align-content: space-evenly;
+            flex-grow: 1;
+            padding: 4px;
+            background-image: linear-gradient(transparent 90%, #ffffff 90%);
+            background-size: 100% 33.3%;
+        }
+        .shop-item {
+            font-size: 20px;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0.4;
+            transition: transform 0.1s;
+        }
+        .shop-item.active {
+            opacity: 1;
+            transform: scale(1.3);
+            filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.2));
+        }
+        .shop-item img {
+            width: 30px;
+            height: auto;
+            border-radius: 4px;
+            image-rendering: pixelated;
+        }
+        .shop-info {
+            background-color: #ffffff;
+            color: #1a1a1a;
+            text-align: center;
+            font-size: 7px;
+            padding: 6px 4px;
+            border-top: 2px dashed #b2ebf2;
+        }
+
+        /* Efectos: Migajas, Corazones y Zzz */
+        @keyframes caerMigaja {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--dx), 30px) scale(0); opacity: 0; }
+        }
+        .migaja {
+            position: absolute;
+            width: 4px; height: 4px;
+            border-radius: 2px;
+            animation: caerMigaja 0.7s ease-out forwards;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        @keyframes flotarCorazon {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+        }
+        .corazon {
+            position: absolute;
+            font-size: 12px;
+            animation: flotarCorazon 1s ease-out forwards;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        @keyframes flotarZzz {
+            0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translate(15px, -30px) scale(1.2); opacity: 0; }
+        }
+        .zzz-efecto {
+            position: absolute;
+            font-size: 10px;
+            color: #ffffff;
+            font-family: sans-serif;
+            font-weight: bold;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+            animation: flotarZzz 1.5s infinite linear;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        /* Selector de Minijuegos */
+        .selector-title { font-size: 10px; margin-bottom: 6px; border-bottom: 2px solid #1a1a1a; padding-bottom: 4px; width: 100%; text-align: center; }
+        .selector-list { display: flex; flex-direction: column; gap: 5px; width: 100%; font-size: 8px; }
+        .selector-item { padding: 4px 6px; border: 2px solid transparent; display: flex; align-items: center; gap: 6px; }
+        .selector-item.active { border: 2px solid #1a1a1a; background-color: rgba(26, 26, 26, 0.12); }
+
+        /* Animaciones base */
+        @keyframes pasosLentos {
+            0% { transform: translateX(-20px) rotate(-5deg); }
+            50% { transform: translateX(20px) rotate(5deg); }
+            100% { transform: translateX(-20px) rotate(-5deg); }
+        }
+        @keyframes saltito {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-25px) scale(1.1); }
+        }
+        .idle { animation: pasosLentos 6s infinite ease-in-out; }
+        .saltando { animation: saltito 0.3s ease; }
+
+        /* Canvas de Juegos */
+        #tetris-canvas, #runner-canvas, #pong-canvas, #bugs-canvas { background-color: rgba(0, 0, 0, 0.05); border: 2px solid #1a1a1a; }
+        
+        /* Contenedor del Juego de Vasos */
+        #juego-vasos-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-color: rgba(0, 0, 0, 0.05);
+            border: 2px solid #1a1a1a;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+        
+        .hud-score { position: absolute; top: 6px; right: 8px; font-size: 8px; z-index: 20; }
+        .hud-status-vasos { position: absolute; top: 6px; left: 8px; font-size: 8px; z-index: 20; color: #b71c1c; }
+
+        /* Elementos DOM del Juego de Vasos */
+        .vaso {
+            position: absolute;
+            width: 40px;
+            height: 50px;
+            background-color: #e74c3c;
+            border-radius: 4px 4px 10px 10px;
+            border: 2px solid #c0392b;
+            border-top: 6px solid #c0392b;
+            bottom: 30px;
+            transition: transform 0.4s ease, bottom 0.5s ease;
+            z-index: 15;
+            display: flex;
+            justify-content: center;
+        }
+        .vaso::before {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            width: 30px;
+            height: 6px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            z-index: -1;
+        }
+        
+        #mascota-vasos {
+            position: absolute;
+            width: 32px;
+            height: auto;
+            bottom: 30px;
+            z-index: 10;
+            transition: left 0.4s ease, bottom 0.3s ease;
+            image-rendering: pixelated;
+        }
+
+        #gorro-vasos {
+            position: absolute;
+            width: 20px;
+            height: auto;
+            bottom: 50px;
+            z-index: 11; 
+            transition: left 0.4s ease, bottom 0.3s ease;
+            display: none;
+        }
+
+        @keyframes victoriaVaso {
+            0% { transform: translateY(0) scale(1); }
+            20% { transform: translateY(-30px) scale(1.2) rotate(-10deg); }
+            40% { transform: translateY(0) scale(0.9) rotate(10deg); }
+            60% { transform: translateY(-20px) scale(1.1) rotate(-5deg); }
+            80% { transform: translateY(0) scale(0.95) rotate(5deg); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .anim-victoria-vaso {
+            animation: victoriaVaso 1s ease;
+        }
+
+        /* Game Over */
+        #nuggets-img {
+            width: 45px;
+            height: auto;
+            margin-bottom: 8px;
+            filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.3));
+        }
+        .go-text { font-size: 14px; text-align: center; line-height: 1.5; margin-top: 5px; color: #b71c1c; }
+        .go-score { font-size: 8px; margin-top: 10px; }
+
+        /* Contenedor de Botones (4 BOTONES) */
+        .buttons-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        .buttons-row {
+            display: flex;
+            justify-content: space-between;
+            width: 85%;
+            margin-bottom: 12px;
+        }
+        button {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: #f1c40f;
+            border: none;
+            box-shadow: 
+                inset -3px -3px 5px rgba(0,0,0,0.2),
+                inset 2px 2px 5px rgba(255,255,255,0.5),
+                0 6px 0 #b38f00,
+                0 8px 6px rgba(0,0,0,0.4);
+            cursor: pointer;
+            transition: all 0.1s;
+            outline: none;
+        }
+        button:active {
+            transform: translateY(6px);
+            box-shadow: 
+                inset -3px -3px 5px rgba(0,0,0,0.2),
+                inset 2px 2px 5px rgba(255,255,255,0.5),
+                0 0 0 #b38f00,
+                0 2px 3px rgba(0,0,0,0.4);
+        }
+        .button-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 90%;
+            font-size: 7px;
+            color: #7f8c8d;
+            font-weight: bold;
+        }
+        .button-labels span {
+            text-align: center;
+            width: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" src="musica.mp3" preload="auto" loop></audio>
+    <img id="gorrito-navidad-src" src="gorranavidenia.png" style="display:none;">
+
+    <div class="device-container">
+        <div class="nest"></div>
+
+        <div class="tamagotchi-shell">
+            
+            <div class="screen-container">
+                
+                <!-- VISTA 1: MASCOTA -->
+                <div id="vista-mascota">
+                    <div id="night-overlay"></div>
+                    <div class="hud-top">
+                        <div class="stats">
+                            <div class="stat-row">
+                                <span>COM:</span>
+                                <div class="bar-container"><div id="bar-comida" class="bar"></div></div>
+                            </div>
+                            <div class="stat-row">
+                                <span>ENE:</span>
+                                <div class="bar-container"><div id="bar-energia" class="bar"></div></div>
+                            </div>
+                            <div class="stat-row">
+                                <span>ALE:</span>
+                                <div class="bar-container"><div id="bar-alegria" class="bar"></div></div>
+                            </div>
+                        </div>
+                        <div class="coin-display">🍿<span id="coin-count">0</span></div>
+                    </div>
+
+                    <div id="pet-status-msg">¡Pío pío! ✨</div>
+                    
+                    <div class="pet-container" id="pet-container">
+                        <div id="pet-wrapper" class="idle">
+                            <div id="cama-nido">🪹</div>
+                            <img src="gorranavidenia.png" id="sombrero-img" alt="Gorro Navidad">
+                            <img src="chick 8-bit.png" id="mascota-img" alt="Mascota">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISTA NEVERA -->
+                <div id="vista-nevera">
+                    <div class="shop-bg">
+                        <div class="shop-header" style="background-color:#b2ebf2; color:#006064;">NEVERA</div>
+                        <div class="shop-shelves" id="lista-nevera">
+                            <div class="shop-item active">🌽</div>
+                            <div class="shop-item">💧</div>
+                            <div class="shop-item">🍞</div>
+                            <div class="shop-item">🍗</div>
+                        </div>
+                        <div class="shop-info" id="food-info" style="border-top-color:#b2ebf2;">MAÍZ - 0 🍿</div>
+                    </div>
+                </div>
+
+                <!-- VISTA TIENDA -->
+                <div id="vista-tienda">
+                    <div class="shop-bg">
+                        <div class="shop-header" style="background-color:#ffcdd2; color:#b71c1c;">TIENDA</div>
+                        <div class="shop-shelves" id="lista-tienda">
+                            <div class="shop-item active"><img src="gorranavidenia.png" alt="Gorro"></div>
+                            <div class="shop-item"><img src="chick 8-bit.png" alt="Pollito"></div>
+                            <div class="shop-item"><img src="chicken.png" alt="Gallo"></div>
+                        </div>
+                        <div class="shop-info" id="shop-info" style="border-top-color:#ffcdd2;">GORRO NAV. - 25 🍿</div>
+                    </div>
+                </div>
+
+                <!-- VISTA SELECTOR DE MINIJUEGOS -->
+                <div id="vista-selector">
+                    <div class="selector-title">MINI JUEGOS</div>
+                    <div class="selector-list">
+                        <div id="opt-tetris" class="selector-item active"><span>►</span> <span>TETRIS</span></div>
+                        <div id="opt-runner" class="selector-item"><span>&nbsp;</span> <span>POLLITO RUN</span></div>
+                        <div id="opt-pong" class="selector-item"><span>&nbsp;</span> <span>PING PONG</span></div>
+                        <div id="opt-vasos" class="selector-item"><span>&nbsp;</span> <span>LOS VASOS</span></div>
+                        <div id="opt-bugs" class="selector-item"><span>&nbsp;</span> <span>BUGS ROYALE</span></div>
+                    </div>
+                </div>
+
+                <!-- VISTAS JUEGOS -->
+                <div id="vista-tetris"><div id="tetris-score" class="hud-score">0</div><canvas id="tetris-canvas" width="100" height="140"></canvas></div>
+                <div id="vista-runner"><div id="runner-score" class="hud-score">0</div><canvas id="runner-canvas" width="184" height="132"></canvas></div>
+                <div id="vista-pong"><div id="pong-score" class="hud-score">0</div><canvas id="pong-canvas" width="184" height="132"></canvas></div>
+                <div id="vista-bugs"><div id="bugs-score" class="hud-score">0</div><canvas id="bugs-canvas" width="184" height="132"></canvas></div>
+                
+                <div id="vista-vasos">
+                    <div id="juego-vasos-container">
+                        <div id="vasos-score" class="hud-score">0</div>
+                        <div id="vasos-status" class="hud-status-vasos">¡MIRA BIEN!</div>
+                        <img id="mascota-vasos" src="chick 8-bit.png" alt="Mascota Escondida">
+                        <img id="gorro-vasos" src="gorranavidenia.png" alt="Gorro Vaso">
+                        <div class="vaso" id="vaso-0"></div>
+                        <div class="vaso" id="vaso-1"></div>
+                        <div class="vaso" id="vaso-2"></div>
+                    </div>
+                </div>
+
+                <!-- VISTA GAME OVER -->
+                <div id="vista-gameover">
+                    <img src="chicken nuggets yummy!!! (1).png" id="nuggets-img" alt="Nuggets">
+                    <div class="go-text">GAME OVER</div>
+                    <div id="go-puntos" class="go-score">PTS: 0</div>
+                </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="buttons-section">
+                <div class="buttons-row">
+                    <button id="btn-1"></button><button id="btn-2"></button><button id="btn-3"></button><button id="btn-4"></button>
+                </div>
+                <div class="button-labels">
+                    <span id="lbl-1">COMER</span><span id="lbl-2">JUGAR</span><span id="lbl-3">TIENDA</span><span id="lbl-4">DORMIR</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- AUTO-ESCALADO PARA MÓVILES ---
+        function ajustarPantalla() {
+            const container = document.querySelector('.device-container');
+            const scaleX = window.innerWidth / 400; 
+            const scaleY = window.innerHeight / 600;
+            const scale = Math.min(scaleX, scaleY, 1.2); 
+            container.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', ajustarPantalla);
+        ajustarPantalla();
+
+        // --- ESTADO GENERAL ---
+        let modo = 'mascota'; 
+        let coins = 0;
+        let comida = 100, energia = 100, alegria = 100;
+        let juegoSeleccionado = 0; 
+        let ultimoJuego = 'tetris';
+        let bestScores = { tetris: 0, runner: 0, pong: 0, vasos: 0, bugs: 0 };
+        let tieneSombrero = false;
+        let tieneGallo = false;
+        let personajeActual = 'pollito'; 
+
+        let isPetting = false, pettingTimer = null;
+        let isSleeping = false, sleepInterval = null, zzzInterval = null;
+
+        const menuNevera = [
+            { nom: 'MAÍZ',  precio: 0, color: '#f1c40f', nutre: 20 },
+            { nom: 'AGUA',  precio: 0, color: '#3498db', nutre: 10 },
+            { nom: 'PAN',   precio: 5, color: '#e67e22', nutre: 40 },
+            { nom: 'POLLO', precio: 5, color: '#d35400', nutre: 50 }
+        ];
+        
+        const menuTienda = [
+            { id: 'gorro',   nom: 'GORRO NAV.', precio: 25 },
+            { id: 'pollito', nom: 'POLLITO',    precio: 0 },
+            { id: 'gallo',   nom: 'GALLO',      precio: 150 }
+        ];
+        let neveraIndex = 0;
+        let tiendaIndex = 0;
+
+        const vistas = {
+            mascota:  document.getElementById('vista-mascota'),
+            nevera:   document.getElementById('vista-nevera'),
+            tienda:   document.getElementById('vista-tienda'),
+            selector: document.getElementById('vista-selector'),
+            tetris:   document.getElementById('vista-tetris'),
+            runner:   document.getElementById('vista-runner'),
+            pong:     document.getElementById('vista-pong'),
+            vasos:    document.getElementById('vista-vasos'),
+            bugs:     document.getElementById('vista-bugs'),
+            gameover: document.getElementById('vista-gameover')
+        };
+        const petWrapper = document.getElementById('pet-wrapper');
+        const mascotaImg = document.getElementById('mascota-img');
+        const sombreroImgDOM = document.getElementById('sombrero-img'); 
+        const gorritoNavidadSrc = document.getElementById('gorrito-navidad-src'); 
+        const petContainer = document.getElementById('pet-container');
+        const statusMsg = document.getElementById('pet-status-msg');
+        const nightOverlay = document.getElementById('night-overlay');
+        
+        const barras = { comida: document.getElementById('bar-comida'), energia: document.getElementById('bar-energia'), alegria: document.getElementById('bar-alegria') };
+        const labels = { btn1: document.getElementById('lbl-1'), btn2: document.getElementById('lbl-2'), btn3: document.getElementById('lbl-3'), btn4: document.getElementById('lbl-4') };
+        
+        const coinCount = document.getElementById('coin-count');
+        const foodInfo = document.getElementById('food-info');
+        const shopInfo = document.getElementById('shop-info');
+        const neveraItems = document.getElementById('lista-nevera').children;
+        const tiendaItems = document.getElementById('lista-tienda').children;
+        
+        const optTetris = document.getElementById('opt-tetris');
+        const optRunner = document.getElementById('opt-runner');
+        const optPong = document.getElementById('opt-pong');
+        const optVasos = document.getElementById('opt-vasos');
+        const optBugs = document.getElementById('opt-bugs');
+        
+        const bgMusic = document.getElementById('bg-music');
+        bgMusic.volume = 0.5;
+
+        function dibujarMascotaCanvas(ctx, x, y, w, h) {
+            if (mascotaImg.complete && mascotaImg.naturalWidth > 0) {
+                ctx.save();
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(mascotaImg, Math.round(x), Math.round(y), w, h);
+                ctx.restore();
+            } else {
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(Math.round(x), Math.round(y), w, h);
+            }
+        }
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playGallinaSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const clucks = [
+                { t: 0.00, fStart: 580, fPeak: 680, fEnd: 320, dur: 0.065, vol: 0.30 },
+                { t: 0.09, fStart: 540, fPeak: 660, fEnd: 300, dur: 0.065, vol: 0.28 },
+                { t: 0.18, fStart: 420, fPeak: 720, fEnd: 280, dur: 0.140, vol: 0.35 }
+            ];
+            clucks.forEach(c => {
+                const osc = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(c.fStart, now + c.t);
+                osc.frequency.linearRampToValueAtTime(c.fPeak, now + c.t + c.dur * 0.3);
+                osc.frequency.exponentialRampToValueAtTime(c.fEnd, now + c.t + c.dur);
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(950, now + c.t);
+                filter.Q.setValueAtTime(2.5, now + c.t);
+                gain.gain.setValueAtTime(0.001, now + c.t);
+                gain.gain.linearRampToValueAtTime(c.vol, now + c.t + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + c.t + c.dur);
+                osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now + c.t); osc.stop(now + c.t + c.dur + 0.01);
+            });
+        }
+
+        function playSound(tipo) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (tipo === 'gallina' || (tipo === 'pio' && personajeActual === 'gallo')) { playGallinaSound(); return; }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (tipo === 'pio') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(2500, now); osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.15);
+            } else if (tipo === 'comer') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(500, now); osc.frequency.exponentialRampToValueAtTime(800, now + 0.15);
+                gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            } else if (tipo === 'error') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            } else if (tipo === 'comprar') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(400, now); osc.frequency.setValueAtTime(800, now + 0.1); osc.frequency.setValueAtTime(1200, now + 0.2);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (tipo === 'moneda') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(900, now); osc.frequency.setValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            } else if (tipo === 'salto') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(750, now + 0.12);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now); osc.stop(now + 0.12);
+            } else if (tipo === 'agachar') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(130, now + 0.08);
+                gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now); osc.stop(now + 0.09);
+            } else if (tipo === 'move') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(420, now);
+                gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now); osc.stop(now + 0.05);
+            } else if (tipo === 'gameover') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.linearRampToValueAtTime(50, now + 0.5);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            } else if (tipo === 'dormir') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(100, now); osc.frequency.linearRampToValueAtTime(50, now + 0.8);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.8);
+                osc.start(now); osc.stop(now + 0.8);
+            } else if (tipo === 'mareado') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.linearRampToValueAtTime(800, now + 0.1);
+                osc.frequency.linearRampToValueAtTime(300, now + 0.2);
+                osc.frequency.linearRampToValueAtTime(700, now + 0.3);
+                osc.frequency.linearRampToValueAtTime(400, now + 0.4);
+                osc.frequency.linearRampToValueAtTime(600, now + 0.6);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.3, now + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                osc.start(now); osc.stop(now + 0.6);
+            } else if (tipo === 'shoot') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (tipo === 'hit') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+                gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            }
+        }
+
+        function limitar(v) { return Math.max(0, Math.min(100, v)); }
+        
+        function actualizarEstadoMensaje() {
+            if (isSleeping) statusMsg.innerText = "Zzz...";
+            else if (comida < 30) statusMsg.innerText = "¡Tengo hambre! 🌽";
+            else if (energia < 30) statusMsg.innerText = "¡Tengo sueño! 💤";
+            else if (alegria < 30) statusMsg.innerText = "¡Quiero jugar! 🎾";
+            else statusMsg.innerText = personajeActual === 'gallo' ? "¡Cloc cloc! ✨" : "¡Pío pío! ✨";
+        }
+
+        function actualizarHUD() {
+            barras.comida.style.width = comida + '%';
+            barras.energia.style.width = energia + '%';
+            barras.alegria.style.width = alegria + '%';
+            coinCount.innerText = coins;
+            actualizarEstadoMensaje();
+        }
+
+        function animarMascota() {
+            if (isSleeping) return;
+            petWrapper.classList.remove('idle');
+            petWrapper.classList.remove('saltando');
+            void petWrapper.offsetWidth;
+            petWrapper.classList.add('saltando');
+            setTimeout(() => { if(!isPetting && !isSleeping) petWrapper.classList.add('idle'); }, 300);
+        }
+
+        function efectoMigajas(color) {
+            for (let i = 0; i < 6; i++) {
+                const migaja = document.createElement('div');
+                migaja.classList.add('migaja');
+                migaja.style.backgroundColor = color;
+                migaja.style.left = `calc(50% + ${Math.random()*20 - 10}px)`;
+                migaja.style.bottom = `40px`;
+                migaja.style.setProperty('--dx', `${Math.random()*40 - 20}px`);
+                petContainer.appendChild(migaja);
+                setTimeout(() => migaja.remove(), 700);
+            }
+        }
+
+        function efectoCorazon() {
+            const corazon = document.createElement('div');
+            corazon.classList.add('corazon');
+            corazon.innerText = '❤️';
+            corazon.style.left = `calc(50% + ${Math.random()*30 - 15}px)`;
+            corazon.style.bottom = `50px`;
+            petContainer.appendChild(corazon);
+            setTimeout(() => corazon.remove(), 1000);
+        }
+
+        setInterval(() => {
+            if (modo === 'mascota' && !isSleeping) {
+                comida = limitar(comida - 2); energia = limitar(energia - 2); alegria = limitar(alegria - 2);
+                actualizarHUD();
+            }
+        }, 4000);
+
+        function iniciarCaricia() {
+            if (modo !== 'mascota' || isSleeping) return;
+            isPetting = true;
+            petWrapper.classList.remove('idle'); 
+            darRecompensaCaricia();
+            if (!pettingTimer) {
+                pettingTimer = setInterval(() => { if (isPetting && modo === 'mascota' && !isSleeping) darRecompensaCaricia(); }, 1000);
+            }
+        }
+
+        function darRecompensaCaricia() {
+            coins += 2;
+            alegria = limitar(alegria + 5);
+            actualizarHUD();
+            animarMascota();
+            playSound('pio'); 
+            efectoCorazon();
+        }
+
+        function detenerCaricia() {
+            if(isPetting) {
+                isPetting = false;
+                if(!isSleeping) petWrapper.classList.add('idle');
+            }
+            if (pettingTimer) { clearInterval(pettingTimer); pettingTimer = null; }
+        }
+
+        petWrapper.addEventListener('mousedown', iniciarCaricia);
+        petWrapper.addEventListener('mouseup', detenerCaricia);
+        petWrapper.addEventListener('mouseleave', detenerCaricia);
+        petWrapper.addEventListener('touchstart', (e) => { e.preventDefault(); iniciarCaricia(); });
+        petWrapper.addEventListener('touchend', detenerCaricia);
+        petWrapper.addEventListener('touchcancel', detenerCaricia);
+
+        function actualizarNeveraVisual() {
+            Array.from(neveraItems).forEach((el, i) => { if(i === neveraIndex) el.classList.add('active'); else el.classList.remove('active'); });
+            const actual = menuNevera[neveraIndex];
+            foodInfo.innerText = `${actual.nom} - ${actual.precio} 🍿`;
+        }
+
+        function actualizarTiendaVisual() {
+            Array.from(tiendaItems).forEach((el, i) => { if(i === tiendaIndex) el.classList.add('active'); else el.classList.remove('active'); });
+            const actual = menuTienda[tiendaIndex];
+            let textoBtn = 'COMPRAR';
+
+            if (actual.id === 'gorro') {
+                shopInfo.innerText = tieneSombrero ? 'GORRO - LISTO' : `${actual.nom} - ${actual.precio} 🍿`;
+                textoBtn = tieneSombrero ? 'LISTO' : 'COMPRAR';
+            } else if (actual.id === 'pollito') {
+                shopInfo.innerText = personajeActual === 'pollito' ? 'POLLITO - ACTIVO' : 'POLLITO - EQUIPAR';
+                textoBtn = personajeActual === 'pollito' ? 'ACTIVO' : 'ELEGIR';
+            } else if (actual.id === 'gallo') {
+                if (!tieneGallo) {
+                    shopInfo.innerText = `${actual.nom} - ${actual.precio} 🍿`;
+                    textoBtn = 'COMPRAR';
+                } else {
+                    shopInfo.innerText = personajeActual === 'gallo' ? 'GALLO - ACTIVO' : 'GALLO - EQUIPAR';
+                    textoBtn = personajeActual === 'gallo' ? 'ACTIVO' : 'ELEGIR';
+                }
+            }
+            if (modo === 'tienda') labels.btn2.innerText = textoBtn;
+        }
+
+        function procesarCompraComida() {
+            const actual = menuNevera[neveraIndex];
+            if (coins >= actual.precio) {
+                coins -= actual.precio;
+                comida = limitar(comida + actual.nutre); energia = limitar(energia + 5);
+                actualizarHUD(); cambiarModo('mascota'); animarMascota();
+                playSound('pio'); setTimeout(() => playSound('comer'), 100);
+                efectoMigajas(actual.color);
+            } else {
+                playSound('error'); foodInfo.innerText = '¡FALTAN 🍿!'; setTimeout(actualizarNeveraVisual, 1000);
+            }
+        }
+
+        function procesarCompraTienda() {
+            const actual = menuTienda[tiendaIndex];
+            
+            if (actual.id === 'gorro') {
+                if (tieneSombrero) { playSound('error'); shopInfo.innerText = '¡YA LO TIENES!'; setTimeout(actualizarTiendaVisual, 1000); return; }
+                if (coins >= actual.precio) {
+                    coins -= actual.precio;
+                    tieneSombrero = true;
+                    sombreroImgDOM.style.display = 'block'; 
+                    actualizarHUD(); cambiarModo('mascota'); animarMascota(); playSound('comprar');
+                } else { playSound('error'); shopInfo.innerText = '¡FALTAN 🍿!'; setTimeout(actualizarTiendaVisual, 1000); }
+            } else if (actual.id === 'pollito') {
+                if (personajeActual === 'pollito') { playSound('error'); shopInfo.innerText = '¡YA EQUIPADO!'; setTimeout(actualizarTiendaVisual, 1000); return; }
+                personajeActual = 'pollito'; mascotaImg.src = 'chick 8-bit.png';
+                actualizarHUD(); cambiarModo('mascota'); animarMascota(); playSound('pio');
+            } else if (actual.id === 'gallo') {
+                if (tieneGallo) {
+                    if (personajeActual === 'gallo') { playSound('error'); shopInfo.innerText = '¡YA EQUIPADO!'; setTimeout(actualizarTiendaVisual, 1000); return; }
+                    personajeActual = 'gallo'; mascotaImg.src = 'chicken.png';
+                    actualizarHUD(); cambiarModo('mascota'); animarMascota(); playSound('gallina'); return;
+                }
+                if (coins >= actual.precio) {
+                    coins -= actual.precio; tieneGallo = true; personajeActual = 'gallo'; mascotaImg.src = 'chicken.png';
+                    actualizarHUD(); cambiarModo('mascota'); animarMascota(); playSound('comprar'); setTimeout(() => playSound('gallina'), 420);
+                } else { playSound('error'); shopInfo.innerText = '¡FALTAN 🍿!'; setTimeout(actualizarTiendaVisual, 1000); }
+            }
+        }
+
+        function actualizarSelectorVisual() {
+            [optTetris, optRunner, optPong, optVasos, optBugs].forEach((opt, i) => {
+                if (juegoSeleccionado === i) { opt.classList.add('active'); opt.children[0].innerHTML = '►'; } 
+                else { opt.classList.remove('active'); opt.children[0].innerHTML = '&nbsp;'; }
+            });
+        }
+
+        // ==========================================
+        // TETRIS
+        // ==========================================
+        const tetrisCanvas = document.getElementById('tetris-canvas');
+        const tCtx = tetrisCanvas.getContext('2d');
+        tCtx.scale(10, 10);
+        const tetrominos = [[[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]], [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]], [[0,1,1],[1,1,0]], [[1,1,0],[0,1,1]]];
+        let arena = [], player = { pos: {x: 0, y: 0}, matrix: null, score: 0 }, dropCounter = 0, dropInterval = 420, lastTime = 0, tetrisAnimId;
+        function crearMatriz(w, h) { const matrix = []; while (h--) matrix.push(new Array(w).fill(0)); return matrix; }
+        function choca(a, p) {
+            const m = p.matrix, o = p.pos;
+            for (let y = 0; y < m.length; ++y) for (let x = 0; x < m[y].length; ++x) if (m[y][x] !== 0 && (a[y + o.y] && a[y + o.y][x + o.x]) !== 0) return true;
+            return false;
+        }
+        function fusionar(a, p) { p.matrix.forEach((row, y) => { row.forEach((value, x) => { if (value !== 0) a[y + p.pos.y][x + p.pos.x] = value; }); }); }
+        function resetPieza() {
+            player.matrix = tetrominos[Math.floor(Math.random() * tetrominos.length)];
+            player.pos.y = 0; player.pos.x = Math.floor((arena[0].length / 2) - (player.matrix[0].length / 2));
+            if (choca(arena, player)) terminarMinijuego('tetris', player.score);
+        }
+        function bajarPieza() {
+            player.pos.y++;
+            if (choca(arena, player)) {
+                player.pos.y--; fusionar(arena, player); resetPieza(); let mult = 1;
+                outer: for (let y = arena.length - 1; y >= 0; --y) {
+                    for (let x = 0; x < arena[y].length; ++x) if (arena[y][x] === 0) continue outer;
+                    const row = arena.splice(y, 1)[0].fill(0); arena.unshift(row); ++y;
+                    player.score += 10 * mult; mult *= 2; dropInterval = Math.max(180, dropInterval - 20); playSound('pio');
+                }
+                document.getElementById('tetris-score').innerText = player.score;
+            }
+            dropCounter = 0;
+        }
+        function rotarPieza() { const m = player.matrix; player.matrix = m[0].map((val, i) => m.map(row => row[i]).reverse()); if (choca(arena, player)) player.matrix = m; else playSound('move'); }
+        function moverPieza(dir) { player.pos.x += dir; if (choca(arena, player)) player.pos.x -= dir; else playSound('move'); }
+        function loopTetris(time = 0) {
+            if (modo !== 'tetris') return;
+            dropCounter += time - lastTime; lastTime = time;
+            if (dropCounter > dropInterval) bajarPieza();
+            tCtx.clearRect(0, 0, tetrisCanvas.width, tetrisCanvas.height);
+            arena.forEach((row, y) => { row.forEach((v, x) => { if (v !== 0) { tCtx.fillStyle = '#1a1a1a'; tCtx.fillRect(x, y, 1, 1); } }); });
+            player.matrix.forEach((row, y) => { row.forEach((v, x) => { if (v !== 0) { tCtx.fillStyle = '#1a1a1a'; tCtx.fillRect(x + player.pos.x, y + player.pos.y, 1, 1); } }); });
+            tetrisAnimId = requestAnimationFrame(loopTetris);
+        }
+        function iniciarTetris() {
+            ultimoJuego = 'tetris'; arena = crearMatriz(10, 14); player.score = 0; dropInterval = 420; document.getElementById('tetris-score').innerText = '0';
+            resetPieza(); cambiarModo('tetris'); lastTime = performance.now(); loopTetris();
+        }
+
+        // ==========================================
+        // POLLITO RUNNER 
+        // ==========================================
+        const runnerCanvas = document.getElementById('runner-canvas');
+        const rCtx = runnerCanvas.getContext('2d');
+        const gatoSp = ["1000001000","1100011000","1111111000","1011101001","1111111001","0111111110","0111111100","0101010100"];
+        const aguiSp = [["011000000110","001100001100","000111111000","111110111100","000011100000"], ["000000000000","000111111000","111110111100","001111111000","011000001100"]];
+        const GROUND_Y = 118;
+        let runnerAnimId, runnerState = {};
+
+        function dibujarSprite(ctx, sp, x, y, size) {
+            ctx.fillStyle = '#1a1a1a';
+            for (let r = 0; r < sp.length; r++) for (let c = 0; c < sp[r].length; c++) if (sp[r][c] === '1') ctx.fillRect(Math.round(x + c * size), Math.round(y + r * size), size, size);
+        }
+
+        function iniciarRunner() {
+            ultimoJuego = 'runner';
+            runnerState = { score: 0, speed: 2.6, frame: 0, spawnTimer: 45, obstacles: [], chick: { x: 20, y: GROUND_Y - 24, vy: 0, isJumping: false, isDucking: false, duckTimer: 0 } };
+            document.getElementById('runner-score').innerText = '0';
+            cambiarModo('runner');
+            bgMusic.currentTime = 0;
+            let playPromise = bgMusic.play();
+            if (playPromise !== undefined) playPromise.catch(error => {});
+            loopRunner();
+        }
+
+        function saltarP() { const c = runnerState.chick; if (!c.isJumping) { c.isDucking = false; c.duckTimer = 0; c.vy = -6.7; c.isJumping = true; playSound('salto'); } }
+        function agacharP(act, temp = false) { const c = runnerState.chick; if (act) { if (c.isJumping && c.vy < 2) c.vy = 3.5; c.isDucking = true; if (temp) c.duckTimer = 38; playSound('agachar'); } else if (c.duckTimer <= 0) c.isDucking = false; }
+
+        function loopRunner() {
+            if (modo !== 'runner') return;
+            const s = runnerState, c = s.chick;
+            s.frame++;
+
+            if (s.frame % 6 === 0) { s.score++; document.getElementById('runner-score').innerText = s.score; if (s.score % 50 === 0) { s.speed = Math.min(5.2, s.speed + 0.25); playSound('pio'); } }
+            if (c.duckTimer > 0) { c.duckTimer--; if (c.duckTimer === 0) c.isDucking = false; }
+
+            const isGallo = personajeActual === 'gallo';
+            let chickH = c.isDucking ? 13 : 24, chickW = c.isDucking ? 26 : 22;
+            if (isGallo) { chickH = c.isDucking ? 15 : 26; chickW = c.isDucking ? 28 : 24; }
+            if (c.isJumping) { c.y += c.vy; c.vy += 0.38; if (c.y >= GROUND_Y - chickH) { c.y = GROUND_Y - chickH; c.vy = 0; c.isJumping = false; } } else { c.y = GROUND_Y - chickH; }
+
+            s.spawnTimer--;
+            if (s.spawnTimer <= 0) {
+                const rnd = Math.random();
+                if (rnd < 0.25) s.obstacles.push({ tipo: 'moneda', x: runnerCanvas.width + 5, y: GROUND_Y - 45 - Math.random()*15, w: 10, h: 10 });
+                else if (rnd < 0.55 && s.score > 15) s.obstacles.push({ tipo: 'aguila', x: runnerCanvas.width + 5, y: GROUND_Y - 26, w: 24, h: 10 });
+                else s.obstacles.push({ tipo: 'gato', x: runnerCanvas.width + 5, y: GROUND_Y - 16, w: 20, h: 16 });
+                s.spawnTimer = Math.floor(65 + Math.random() * 45 - s.speed * 4);
+            }
+
+            rCtx.clearRect(0, 0, runnerCanvas.width, runnerCanvas.height);
+            rCtx.fillStyle = '#1a1a1a'; rCtx.fillRect(0, GROUND_Y, runnerCanvas.width, 2);
+            for (let gx = -(Math.floor((s.frame * s.speed) % 16)); gx < runnerCanvas.width; gx += 16) rCtx.fillRect(gx, GROUND_Y + 5, 6, 2);
+
+            dibujarMascotaCanvas(rCtx, c.x, c.y, chickW, chickH);
+
+            if (tieneSombrero && gorritoNavidadSrc.complete && gorritoNavidadSrc.naturalWidth > 0) {
+                let hatY = c.y + (c.isDucking ? -5 : -10) + (isGallo ? -1 : 0), hatX = c.x + (c.isDucking ? 4 : 2) + (isGallo ? -1 : 0); 
+                rCtx.drawImage(gorritoNavidadSrc, Math.round(hatX), Math.round(hatY), 22, 16);
+            }
+
+            for (let i = s.obstacles.length - 1; i >= 0; i--) {
+                const obs = s.obstacles[i]; obs.x -= s.speed;
+                if (obs.tipo === 'gato') dibujarSprite(rCtx, gatoSp, obs.x, obs.y, 2);
+                else if (obs.tipo === 'aguila') dibujarSprite(rCtx, aguiSp[Math.floor(s.frame / 10) % 2], obs.x, obs.y, 2);
+                else { rCtx.font = "12px sans-serif"; rCtx.fillText('🍿', Math.round(obs.x), Math.round(obs.y + 10)); }
+
+                const pad = obs.tipo === 'moneda' ? 0 : 3;
+                if (c.x + pad < obs.x + obs.w - pad && c.x + chickW - pad > obs.x + pad && c.y + pad < obs.y + obs.h - pad && c.y + chickH - pad > obs.y + pad) {
+                    if (obs.tipo === 'moneda') { coins++; actualizarHUD(); playSound('moneda'); s.obstacles.splice(i, 1); continue; } 
+                    else { terminarMinijuego('runner', s.score); return; }
+                }
+                if (obs.x + obs.w < 0) s.obstacles.splice(i, 1);
+            }
+            runnerAnimId = requestAnimationFrame(loopRunner);
+        }
+
+        // ==========================================
+        // PING PONG
+        // ==========================================
+        const pongCanvas = document.getElementById('pong-canvas');
+        const pCtx = pongCanvas.getContext('2d');
+        let pongAnimId, pongState = {};
+
+        function iniciarPong() {
+            ultimoJuego = 'pong';
+            pongState = { score: 0, ball: { x: 92, y: 66, dx: -1.2, dy: 0.8, size: personajeActual === 'gallo' ? 18 : 16 }, player: { y: 50, w: 6, h: 32, dy: 0 }, bot: { y: 50, w: 6, h: 32 } };
+            document.getElementById('pong-score').innerText = '0';
+            cambiarModo('pong');
+            bgMusic.currentTime = 0;
+            let playPromise = bgMusic.play();
+            if (playPromise !== undefined) playPromise.catch(error => {});
+            loopPong();
+        }
+
+        function loopPong() {
+            if (modo !== 'pong') return;
+            const s = pongState, b = s.ball, p = s.player, bot = s.bot, isGallo = personajeActual === 'gallo';
+            
+            p.y += p.dy; p.y = Math.max(0, Math.min(pongCanvas.height - p.h, p.y));
+
+            const botCenter = bot.y + bot.h / 2, ballCenter = b.y + b.size / 2;
+            if (botCenter < ballCenter - 6) bot.y += 1.1; else if (botCenter > ballCenter + 6) bot.y -= 1.1;
+            bot.y = Math.max(0, Math.min(pongCanvas.height - bot.h, bot.y));
+
+            b.x += b.dx; b.y += b.dy;
+            if (b.y <= 0 || b.y + b.size >= pongCanvas.height) { b.dy *= -1; playSound('move'); }
+
+            if (b.x <= p.w && b.y + b.size >= p.y && b.y <= p.y + p.h) {
+                b.dx = Math.min(3.5, Math.abs(b.dx) * 1.02); b.x = p.w; coins += 5; actualizarHUD(); playSound('salto');
+            } else if (b.x + b.size >= pongCanvas.width - bot.w && b.y + b.size >= bot.y && b.y <= bot.y + bot.h) {
+                b.dx = -Math.min(3.5, Math.abs(b.dx) * 1.02); b.x = pongCanvas.width - bot.w - b.size; playSound('move');
+            }
+
+            if (b.x < 0) { terminarMinijuego('pong', s.score); return; } 
+            else if (b.x > pongCanvas.width) {
+                s.score++; document.getElementById('pong-score').innerText = s.score; playSound('moneda');
+                b.x = 92; b.y = 66; b.dx = -1.2; b.dy = (Math.random() > 0.5 ? 0.8 : -0.8);
+            }
+
+            pCtx.clearRect(0, 0, pongCanvas.width, pongCanvas.height);
+            pCtx.fillStyle = '#1a1a1a'; pCtx.fillRect(0, p.y, p.w, p.h); pCtx.fillRect(pongCanvas.width - bot.w, bot.y, bot.w, bot.h);
+            for(let i = 0; i < pongCanvas.height; i += 10) pCtx.fillRect((pongCanvas.width/2) - 1, i, 2, 5);
+
+            dibujarMascotaCanvas(pCtx, b.x, b.y, b.size, b.size);
+            if (tieneSombrero && gorritoNavidadSrc.complete && gorritoNavidadSrc.naturalWidth > 0) pCtx.drawImage(gorritoNavidadSrc, Math.round(b.x + (isGallo ? 0 : 2)), Math.round(b.y + (isGallo ? -7 : -6)), 14, 11);
+
+            pongAnimId = requestAnimationFrame(loopPong);
+        }
+
+        // ==========================================
+        // LOS VASOS (FIND POU)
+        // ==========================================
+        let vasosState = { score: 0, posicionMascota: 1, estadoJuego: 'esperando', velocidadMezcla: 500, posicionesVasos: [0, 1, 2], mezclasRestantes: 0 };
+        const DOMVasos = [document.getElementById('vaso-0'), document.getElementById('vaso-1'), document.getElementById('vaso-2')];
+        const mascVasos = document.getElementById('mascota-vasos');
+        const gorroVasos = document.getElementById('gorro-vasos');
+        const statusVasosText = document.getElementById('vasos-status');
+        const coordsVasos = [32, 90, 148]; 
+
+        function actualizarImagenVasos() {
+            mascVasos.src = mascotaImg.src;
+            if (tieneSombrero) { gorroVasos.style.display = 'block'; gorroVasos.src = gorritoNavidadSrc.src; } 
+            else { gorroVasos.style.display = 'none'; }
+        }
+
+        function moverVasoDOM(indiceDOM, posLogicaIndex) { DOMVasos[indiceDOM].style.left = `${coordsVasos[posLogicaIndex] - 20}px`; }
+
+        function iniciarVasos() {
+            ultimoJuego = 'vasos'; vasosState.score = 0; vasosState.velocidadMezcla = 500;
+            document.getElementById('vasos-score').innerText = '0'; cambiarModo('vasos'); actualizarImagenVasos();
+            bgMusic.currentTime = 0; let playPromise = bgMusic.play(); if (playPromise !== undefined) playPromise.catch(error => {});
+            prepararRondaVasos();
+        }
+
+        function prepararRondaVasos() {
+            vasosState.estadoJuego = 'mostrando'; statusVasosText.innerText = "¡MIRA BIEN!";
+            labels.btn1.innerText = '--'; labels.btn2.innerText = '--'; labels.btn3.innerText = '--';
+            
+            vasosState.posicionMascota = Math.floor(Math.random() * 3); vasosState.posicionesVasos = [0, 1, 2];
+            mascVasos.style.left = `${coordsVasos[vasosState.posicionMascota] - 16}px`;
+            gorroVasos.style.left = `${coordsVasos[vasosState.posicionMascota] - 10 + (personajeActual==='gallo'?-2:0)}px`;
+            
+            DOMVasos.forEach((vaso, i) => { vaso.style.bottom = '100px'; moverVasoDOM(i, i); vaso.classList.remove('anim-victoria-vaso'); });
+            playSound('pio');
+
+            setTimeout(() => {
+                DOMVasos.forEach(vaso => vaso.style.bottom = '20px'); playSound('move');
+                setTimeout(() => {
+                    vasosState.estadoJuego = 'mezclando'; statusVasosText.innerText = "¡MEZCLANDO!";
+                    vasosState.mezclasRestantes = 5 + Math.floor(Math.random() * 5); mezclarPaso();
+                }, 800);
+            }, 1000);
+        }
+
+        function mezclarPaso() {
+            if (vasosState.mezclasRestantes <= 0) {
+                vasosState.estadoJuego = 'adivinando'; statusVasosText.innerText = "¿DÓNDE ESTÁ?";
+                labels.btn1.innerText = 'IZQ'; labels.btn2.innerText = 'MED'; labels.btn3.innerText = 'DER'; return;
+            }
+            let posA = Math.floor(Math.random() * 3), posB = Math.floor(Math.random() * 3);
+            while (posA === posB) { posB = Math.floor(Math.random() * 3); }
+
+            let vasoDomA = vasosState.posicionesVasos.indexOf(posA), vasoDomB = vasosState.posicionesVasos.indexOf(posB);
+            vasosState.posicionesVasos[vasoDomA] = posB; vasosState.posicionesVasos[vasoDomB] = posA;
+
+            moverVasoDOM(vasoDomA, posB); moverVasoDOM(vasoDomB, posA);
+            
+            if (vasosState.posicionMascota === posA) vasosState.posicionMascota = posB; 
+            else if (vasosState.posicionMascota === posB) vasosState.posicionMascota = posA;
+            
+            mascVasos.style.left = `${coordsVasos[vasosState.posicionMascota] - 16}px`;
+            gorroVasos.style.left = `${coordsVasos[vasosState.posicionMascota] - 10 + (personajeActual==='gallo'?-2:0)}px`;
+            playSound('move');
+            vasosState.mezclasRestantes--; setTimeout(mezclarPaso, vasosState.velocidadMezcla);
+        }
+
+        function adivinarVaso(posicionElegida) {
+            if (vasosState.estadoJuego !== 'adivinando') return;
+            vasosState.estadoJuego = 'esperando';
+            labels.btn1.innerText = '--'; labels.btn2.innerText = '--'; labels.btn3.innerText = '--';
+            DOMVasos.forEach(vaso => vaso.style.bottom = '100px');
+
+            if (posicionElegida === vasosState.posicionMascota) {
+                statusVasosText.innerText = "¡SÍ! +10 🍿"; vasosState.score++; document.getElementById('vasos-score').innerText = vasosState.score;
+                coins += 10; actualizarHUD();
+                mascVasos.classList.add('anim-victoria-vaso'); if(tieneSombrero) gorroVasos.classList.add('anim-victoria-vaso');
+                playSound('mareado');
+                vasosState.velocidadMezcla = Math.max(150, vasosState.velocidadMezcla - 30);
+                setTimeout(() => {
+                    mascVasos.classList.remove('anim-victoria-vaso'); if(tieneSombrero) gorroVasos.classList.remove('anim-victoria-vaso');
+                    prepararRondaVasos();
+                }, 1500);
+            } else {
+                statusVasosText.innerText = "¡NO! :("; setTimeout(() => { terminarMinijuego('vasos', vasosState.score); }, 1500);
+            }
+        }
+
+        // ==========================================
+        // BUGS ROYALE
+        // ==========================================
+        const bugsCanvas = document.getElementById('bugs-canvas');
+        const bgCtx = bugsCanvas.getContext('2d');
+        let bugsAnimId, bugsState = {};
+
+        function iniciarBugs() {
+            ultimoJuego = 'bugs';
+            bugsState = {
+                score: 0,
+                player: { x: 80, y: 115, w: 26, h: 14, dx: 0 },
+                bullets: [],
+                enemies: [],
+                spawnRate: 60,
+                frame: 0
+            };
+            document.getElementById('bugs-score').innerText = '0';
+            cambiarModo('bugs');
+            bgMusic.currentTime = 0; let playPromise = bgMusic.play(); if (playPromise !== undefined) playPromise.catch(error => {});
+            loopBugs();
+        }
+
+        function dispararBugs() {
+            if (bugsState.bullets.length < 3) {
+                bugsState.bullets.push({ 
+                    x: bugsState.player.x + bugsState.player.w/2 - 2, 
+                    y: bugsState.player.y - 4, 
+                    w: 4, h: 8, dy: -4 
+                });
+                playSound('shoot');
+            }
+        }
+
+        function loopBugs() {
+            if (modo !== 'bugs') return;
+            const s = bugsState;
+            s.frame++;
+
+            // Mover Tanque
+            s.player.x += s.player.dx;
+            s.player.x = Math.max(0, Math.min(bugsCanvas.width - s.player.w, s.player.x));
+
+            // Mover Balas
+            for (let i = s.bullets.length - 1; i >= 0; i--) {
+                let b = s.bullets[i];
+                b.y += b.dy;
+                if (b.y < 0) s.bullets.splice(i, 1);
+            }
+
+            // Crear Bichos (aumenta dificultad con el puntaje)
+            if (s.frame % s.spawnRate === 0) {
+                s.enemies.push({
+                    x: Math.random() * (bugsCanvas.width - 15),
+                    y: -15, w: 15, h: 15,
+                    dy: 0.5 + (s.score * 0.05),
+                    type: Math.random() > 0.5 ? '🐛' : '🦠'
+                });
+                if (s.spawnRate > 20 && s.score > 0 && s.score % 5 === 0) s.spawnRate -= 2;
+            }
+
+            // Mover y Colisionar Bichos
+            for (let i = s.enemies.length - 1; i >= 0; i--) {
+                let e = s.enemies[i];
+                e.y += e.dy;
+
+                // Colisión con el Tanque (Game Over)
+                if (e.x < s.player.x + s.player.w && e.x + e.w > s.player.x && e.y < s.player.y + s.player.h && e.y + e.h > s.player.y) {
+                    terminarMinijuego('bugs', s.score); return;
+                }
+
+                // Colisión con el piso (Game Over)
+                if (e.y > bugsCanvas.height) {
+                    terminarMinijuego('bugs', s.score); return;
+                }
+
+                // Colisión Bala vs Bicho
+                let hit = false;
+                for (let j = s.bullets.length - 1; j >= 0; j--) {
+                    let b = s.bullets[j];
+                    if (b.x < e.x + e.w && b.x + b.w > e.x && b.y < e.y + e.h && b.y + b.h > e.y) {
+                        s.bullets.splice(j, 1);
+                        hit = true;
+                        break;
+                    }
+                }
+
+                if (hit) {
+                    s.enemies.splice(i, 1);
+                    s.score++;
+                    document.getElementById('bugs-score').innerText = s.score;
+                    playSound('hit');
+                    if(s.score % 3 === 0) { coins++; actualizarHUD(); }
+                }
+            }
+
+            // DIBUJAR TODO
+            bgCtx.clearRect(0, 0, bugsCanvas.width, bugsCanvas.height);
+            
+            // Dibujar Balas
+            bgCtx.fillStyle = '#f1c40f';
+            for (let b of s.bullets) bgCtx.fillRect(b.x, b.y, b.w, b.h);
+
+            // Dibujar Bichos
+            bgCtx.font = "14px sans-serif";
+            for (let e of s.enemies) bgCtx.fillText(e.type, e.x, e.y + e.h);
+
+            // Dibujar Tanque
+            bgCtx.fillStyle = '#2c3e50'; 
+            bgCtx.fillRect(s.player.x, s.player.y, s.player.w, s.player.h); // Cuerpo
+            bgCtx.fillStyle = '#1a1a1a';
+            bgCtx.fillRect(s.player.x - 2, s.player.y + 4, s.player.w + 4, 10); // Orugas
+            bgCtx.fillStyle = '#7f8c8d';
+            bgCtx.fillRect(s.player.x + s.player.w/2 - 3, s.player.y - 6, 6, 6); // Torreta
+
+            // Dibujar Mascota sobre el tanque
+            let isGallo = personajeActual === 'gallo';
+            let petW = isGallo ? 22 : 20, petH = isGallo ? 24 : 22;
+            dibujarMascotaCanvas(bgCtx, s.player.x + (s.player.w/2) - (petW/2), s.player.y - petH + 2, petW, petH);
+            
+            if (tieneSombrero && gorritoNavidadSrc.complete && gorritoNavidadSrc.naturalWidth > 0) {
+                let hatX = s.player.x + (s.player.w/2) - (petW/2) + (isGallo?2:4);
+                let hatY = s.player.y - petH - 8;
+                bgCtx.drawImage(gorritoNavidadSrc, Math.round(hatX), Math.round(hatY), 16, 12);
+            }
+
+            bugsAnimId = requestAnimationFrame(loopBugs);
+        }
+
+        // ==========================================
+        // UTILIDADES GENERALES & BOTONES
+        // ==========================================
+        function terminarMinijuego(juego, puntaje) {
+            bgMusic.pause(); cancelAnimationFrame(tetrisAnimId); cancelAnimationFrame(runnerAnimId); cancelAnimationFrame(pongAnimId); cancelAnimationFrame(bugsAnimId);
+            if (puntaje > bestScores[juego]) bestScores[juego] = puntaje;
+            document.getElementById('go-puntos').innerText = `PTS: ${puntaje}`; playSound('gameover');
+            alegria = limitar(alegria + 30); energia = limitar(energia - 10); comida = limitar(comida - 10);
+            actualizarHUD(); cambiarModo('gameover');
+        }
+
+        function cambiarModo(nuevoModo) {
+            modo = nuevoModo; Object.values(vistas).forEach(v => v.style.display = 'none'); detenerCaricia(); 
+
+            if (modo === 'mascota') { vistas.mascota.style.display = 'flex'; labels.btn1.innerText = 'COMER'; labels.btn2.innerText = 'JUGAR'; labels.btn3.innerText = 'TIENDA'; labels.btn4.innerText = 'DORMIR'; } 
+            else if (modo === 'nevera') { vistas.nevera.style.display = 'flex'; neveraIndex = 0; actualizarNeveraVisual(); labels.btn1.innerText = '◄'; labels.btn2.innerText = 'ELEGIR'; labels.btn3.innerText = '►'; labels.btn4.innerText = 'SALIR'; } 
+            else if (modo === 'tienda') { vistas.tienda.style.display = 'flex'; tiendaIndex = 0; labels.btn1.innerText = '◄'; labels.btn3.innerText = '►'; labels.btn4.innerText = 'SALIR'; actualizarTiendaVisual(); } 
+            else if (modo === 'selector') { vistas.selector.style.display = 'flex'; actualizarSelectorVisual(); labels.btn1.innerText = '◄'; labels.btn2.innerText = 'OK'; labels.btn3.innerText = '►'; labels.btn4.innerText = 'SALIR'; } 
+            else if (modo === 'tetris') { vistas.tetris.style.display = 'flex'; labels.btn1.innerText = 'IZQ'; labels.btn2.innerText = 'GIRAR'; labels.btn3.innerText = 'ABAJO'; labels.btn4.innerText = 'DER'; } 
+            else if (modo === 'runner') { vistas.runner.style.display = 'flex'; labels.btn1.innerText = 'SALTA'; labels.btn2.innerText = 'AGACHAR'; labels.btn3.innerText = '--'; labels.btn4.innerText = 'SALIR'; } 
+            else if (modo === 'pong') { vistas.pong.style.display = 'flex'; labels.btn1.innerText = 'ARRIBA'; labels.btn2.innerText = '--'; labels.btn3.innerText = 'ABAJO'; labels.btn4.innerText = 'SALIR'; } 
+            else if (modo === 'vasos') { vistas.vasos.style.display = 'flex'; labels.btn1.innerText = '--'; labels.btn2.innerText = '--'; labels.btn3.innerText = '--'; labels.btn4.innerText = 'SALIR'; } 
+            else if (modo === 'bugs') { vistas.bugs.style.display = 'flex'; labels.btn1.innerText = 'IZQ'; labels.btn2.innerText = 'FUEGO'; labels.btn3.innerText = 'DER'; labels.btn4.innerText = 'SALIR'; }
+            else if (modo === 'gameover') { vistas.gameover.style.display = 'flex'; labels.btn1.innerText = 'REINT'; labels.btn2.innerText = 'TOP'; labels.btn3.innerText = '--'; labels.btn4.innerText = 'SALIR'; }
+        }
+
+        const btn1 = document.getElementById('btn-1');
+        btn1.addEventListener('pointerdown', (e) => { e.preventDefault(); if (modo === 'pong') pongState.player.dy = -3; else if (modo === 'bugs') bugsState.player.dx = -2.5; });
+        btn1.addEventListener('pointerup', (e) => { e.preventDefault(); if (modo === 'pong' && pongState.player.dy === -3) pongState.player.dy = 0; else if (modo === 'bugs' && bugsState.player.dx === -2.5) bugsState.player.dx = 0; });
+        btn1.addEventListener('pointerleave', (e) => { e.preventDefault(); if (modo === 'pong' && pongState.player.dy === -3) pongState.player.dy = 0; else if (modo === 'bugs' && bugsState.player.dx === -2.5) bugsState.player.dx = 0; });
+        btn1.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (modo === 'mascota') { cambiarModo('nevera'); playSound('move'); } 
+            else if (modo === 'nevera') { neveraIndex = (neveraIndex - 1 + menuNevera.length) % menuNevera.length; actualizarNeveraVisual(); playSound('move'); }
+            else if (modo === 'tienda') { tiendaIndex = (tiendaIndex - 1 + menuTienda.length) % menuTienda.length; actualizarTiendaVisual(); playSound('move'); }
+            else if (modo === 'selector') { juegoSeleccionado = (juegoSeleccionado - 1 + 5) % 5; actualizarSelectorVisual(); playSound('move'); } 
+            else if (modo === 'tetris') { moverPieza(-1); }
+            else if (modo === 'runner') { saltarP(); }
+            else if (modo === 'vasos') { adivinarVaso(0); }
+            else if (modo === 'gameover') { if (ultimoJuego === 'tetris') iniciarTetris(); else if (ultimoJuego === 'runner') iniciarRunner(); else if (ultimoJuego === 'pong') iniciarPong(); else if (ultimoJuego === 'vasos') iniciarVasos(); else if (ultimoJuego === 'bugs') iniciarBugs(); }
+        });
+
+        const btn2 = document.getElementById('btn-2');
+        btn2.addEventListener('pointerdown', (e) => { e.preventDefault(); if (modo === 'runner') agacharP(true, false); });
+        btn2.addEventListener('pointerup', (e) => { e.preventDefault(); if (modo === 'runner') agacharP(false, false); });
+        btn2.addEventListener('pointerleave', (e) => { e.preventDefault(); if (modo === 'runner') agacharP(false, false); });
+        btn2.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (modo === 'mascota') { cambiarModo('selector'); playSound('move'); } 
+            else if (modo === 'nevera') { procesarCompraComida(); }
+            else if (modo === 'tienda') { procesarCompraTienda(); }
+            else if (modo === 'selector') { if (juegoSeleccionado === 0) iniciarTetris(); else if (juegoSeleccionado === 1) iniciarRunner(); else if (juegoSeleccionado === 2) iniciarPong(); else if (juegoSeleccionado === 3) iniciarVasos(); else if (juegoSeleccionado === 4) iniciarBugs(); } 
+            else if (modo === 'tetris') { rotarPieza(); }
+            else if (modo === 'runner') { agacharP(true, true); }
+            else if (modo === 'vasos') { adivinarVaso(1); }
+            else if (modo === 'bugs') { dispararBugs(); }
+            else if (modo === 'gameover') { const pt = document.getElementById('go-puntos').innerText; document.getElementById('go-puntos').innerText = `TOP: ${bestScores[ultimoJuego]}`; playSound('pio'); setTimeout(() => { if (modo === 'gameover') document.getElementById('go-puntos').innerText = pt; }, 2000); }
+        });
+
+        const btn3 = document.getElementById('btn-3');
+        btn3.addEventListener('pointerdown', (e) => { e.preventDefault(); if (modo === 'pong') pongState.player.dy = 3; else if (modo === 'bugs') bugsState.player.dx = 2.5; });
+        btn3.addEventListener('pointerup', (e) => { e.preventDefault(); if (modo === 'pong' && pongState.player.dy === 3) pongState.player.dy = 0; else if (modo === 'bugs' && bugsState.player.dx === 2.5) bugsState.player.dx = 0; });
+        btn3.addEventListener('pointerleave', (e) => { e.preventDefault(); if (modo === 'pong' && pongState.player.dy === 3) pongState.player.dy = 0; else if (modo === 'bugs' && bugsState.player.dx === 2.5) bugsState.player.dx = 0; });
+        btn3.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (modo === 'mascota') { cambiarModo('tienda'); playSound('move'); }
+            else if (modo === 'nevera') { neveraIndex = (neveraIndex + 1) % menuNevera.length; actualizarNeveraVisual(); playSound('move'); }
+            else if (modo === 'tienda') { tiendaIndex = (tiendaIndex + 1) % menuTienda.length; actualizarTiendaVisual(); playSound('move'); }
+            else if (modo === 'selector') { juegoSeleccionado = (juegoSeleccionado + 1) % 5; actualizarSelectorVisual(); playSound('move'); }
+            else if (modo === 'tetris') { bajarPieza(); }
+            else if (modo === 'vasos') { adivinarVaso(2); }
+        });
+
+        const btn4 = document.getElementById('btn-4');
+        btn4.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (['nevera', 'tienda', 'selector', 'gameover'].includes(modo)) { cambiarModo('mascota'); playSound('move'); }
+            else if (modo === 'tetris') { moverPieza(1); }
+            else if (['runner', 'pong', 'vasos', 'bugs'].includes(modo)) { bgMusic.pause(); cancelAnimationFrame(runnerAnimId); cancelAnimationFrame(pongAnimId); cancelAnimationFrame(bugsAnimId); vasosState.estadoJuego = 'esperando'; alegria = limitar(alegria + 20); energia = limitar(energia - 10); comida = limitar(comida - 10); actualizarHUD(); cambiarModo('mascota'); }
+        });
+        btn4.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (modo === 'mascota') {
+                isSleeping = true; detenerCaricia(); petWrapper.classList.remove('idle'); petWrapper.classList.add('durmiendo'); nightOverlay.classList.add('active'); playSound('dormir'); actualizarHUD();
+                sleepInterval = setInterval(() => { energia = limitar(energia + 5); actualizarHUD(); }, 400);
+                zzzInterval = setInterval(() => { const zzz = document.createElement('div'); zzz.innerText = 'Zzz'; zzz.classList.add('zzz-efecto'); zzz.style.left = '45px'; zzz.style.top = '15px'; petContainer.appendChild(zzz); setTimeout(() => zzz.remove(), 1400); }, 800);
+            }
+        });
+        const wakeUp = (e) => {
+            e.preventDefault();
+            if (isSleeping) {
+                isSleeping = false; petWrapper.classList.remove('durmiendo'); nightOverlay.classList.remove('active'); clearInterval(sleepInterval); clearInterval(zzzInterval); animarMascota(); playSound('salto'); setTimeout(() => playSound('pio'), 200); actualizarHUD();
+            }
+        };
+        btn4.addEventListener('pointerup', wakeUp); btn4.addEventListener('pointerleave', wakeUp);
+
+        actualizarHUD();
+    </script>
+</body>
+</html>
